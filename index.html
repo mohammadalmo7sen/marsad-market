@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مرصاد السوق</title>
+<style>
+:root{--o:#f97316;--d:#152033;--m:#667085;--l:#e5e7eb;--b:#f6f7f9}*{box-sizing:border-box}
+body{margin:0;background:var(--b);font-family:Tahoma,Arial,sans-serif;color:var(--d)}.wrap{width:min(900px,92%);margin:auto}
+header{background:#fff;border-bottom:1px solid var(--l)}.brand{height:72px;display:flex;align-items:center;gap:11px}
+.mark{width:43px;height:43px;border-radius:12px;background:var(--o);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:bold}
+.brand b,.brand small{display:block}.brand small{color:var(--m);margin-top:3px}.hero{text-align:center;padding:72px 0 34px}
+.hero h1{font-size:48px;margin:0 0 12px}.hero h1 span{color:var(--o)}.hero p{color:var(--m);font-size:18px}
+.panel,.card{background:#fff;border:1px solid var(--l);border-radius:21px;box-shadow:0 12px 35px #1018280d}
+.panel{padding:26px;margin-bottom:28px}label{font-weight:bold;display:block;margin-bottom:9px}
+input{width:100%;padding:16px;border:1px solid var(--l);border-radius:12px;font:inherit;direction:ltr;text-align:left}
+button{width:100%;margin-top:17px;padding:15px;border:0;border-radius:12px;background:var(--o);color:#fff;font:inherit;font-weight:bold;cursor:pointer}
+.loading,.error{padding:16px;border-radius:13px;margin-bottom:18px}.loading{background:#fff7ed;color:#9a3412}.error{background:#fef2f2;color:#b42318}.hidden{display:none!important}
+.card{padding:25px;margin-bottom:50px}.top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start}.title h2{margin:0;font-size:30px}.title p{margin:8px 0;color:var(--m)}
+.rating{background:#fff7ed;color:#9a3412;border-radius:15px;padding:13px 17px;text-align:center}.rating b{font-size:28px;display:block}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}.item{background:#f8fafc;padding:15px;border-radius:13px}
+.item span{display:block;color:var(--m);font-size:13px}.item b,.item a{display:block;margin-top:6px;color:var(--d);text-decoration:none;line-height:1.5}
+.hours{padding:0;list-style:none}.hours li{padding:10px 0;border-bottom:1px solid var(--l)}.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.photos img{width:100%;height:180px;object-fit:cover;border-radius:13px;background:#eee}.open{color:#15803d}.closed{color:#b42318}
+footer{text-align:center;color:var(--m);padding:25px}@media(max-width:650px){.hero h1{font-size:34px}.info{grid-template-columns:1fr}.photos{grid-template-columns:1fr 1fr}.top{flex-direction:column}.rating{width:100%}}
+</style></head>
+<body>
+<header><div class="wrap brand"><span class="mark">م</span><div><b>مرصاد السوق</b><small>تحليل نشاط Google Maps</small></div></div></header>
+<main class="wrap">
+<section class="hero"><h1>مرصاد <span>السوق</span></h1><p>الصق رابط النشاط من Google Maps واضغط تحليل</p></section>
+<form id="form" class="panel"><label>رابط Google Maps</label><input id="mapsUrl" type="url" placeholder="https://maps.app.goo.gl/..." required><button type="submit">تحليل</button></form>
+<div id="loading" class="loading hidden">جارٍ جلب بيانات النشاط…</div><div id="error" class="error hidden"></div>
+<section id="result" class="card hidden">
+<div class="top"><div class="title"><h2 id="name"></h2><p id="category"></p><p id="status"></p></div><div class="rating"><b id="rating"></b><small id="reviews"></small></div></div>
+<div class="info">
+<div class="item"><span>العنوان</span><b id="address"></b></div><div class="item"><span>الهاتف</span><b id="phone"></b></div>
+<div class="item"><span>الموقع الإلكتروني</span><a id="website" target="_blank"></a></div><div class="item"><span>Google Maps</span><a id="mapsLink" target="_blank">فتح النشاط</a></div>
+</div>
+<h3>ساعات العمل</h3><ul id="hours" class="hours"></ul><div id="photosSection"><h3>الصور</h3><div id="photos" class="photos"></div></div>
+</section></main><footer>مرصاد السوق</footer>
+<script>
+const $=id=>document.getElementById(id);
+$("form").addEventListener("submit",async e=>{e.preventDefault();$("error").classList.add("hidden");$("result").classList.add("hidden");$("loading").classList.remove("hidden");
+try{const r=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mapsUrl:$("mapsUrl").value.trim()})});const d=await r.json();if(!r.ok)throw new Error(d.error||"حدث خطأ");
+$("name").textContent=d.name||"—";$("category").textContent=d.category||"";$("rating").textContent=d.rating?d.rating+" ★":"—";$("reviews").textContent=(d.reviews||0).toLocaleString("ar-SA")+" مراجعة";
+$("address").textContent=d.address||"غير متوفر";$("phone").textContent=d.phone||"غير متوفر";$("website").textContent=d.website?"فتح الموقع":"غير متوفر";$("website").href=d.website||"#";$("mapsLink").href=d.mapsUrl||"#";
+$("status").textContent=d.openNow===true?"مفتوح الآن":d.openNow===false?"مغلق الآن":"";$("status").className=d.openNow===true?"open":d.openNow===false?"closed":"";
+$("hours").innerHTML=(d.hours?.length?d.hours:["ساعات العمل غير متوفرة"]).map(x=>`<li>${x}</li>`).join("");$("photos").innerHTML=(d.photos||[]).map(x=>`<img src="${x}" loading="lazy">`).join("");
+$("photosSection").classList.toggle("hidden",!(d.photos||[]).length);$("result").classList.remove("hidden");$("result").scrollIntoView({behavior:"smooth"});
+}catch(err){$("error").textContent=err.message;$("error").classList.remove("hidden")}finally{$("loading").classList.add("hidden")}});
+</script></body></html>
